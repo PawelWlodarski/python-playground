@@ -284,14 +284,6 @@ class CharacterElements:
         )
 
     @staticmethod
-    def character(character: str) -> Text:
-        return Text(
-            character,
-            font="Monospace",
-            font_size=24
-        )
-
-    @staticmethod
     def hidden_space() -> Text:
         return Text(
             "M",
