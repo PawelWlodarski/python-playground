@@ -45,11 +45,6 @@ class ByteLevelBPE(Scene):
     "FF": 255
     }"""
 
-    _ITERATION1_VOCABULARY = """{
-    ...
-    "FF": 255,
-    "E287": 256
-    }"""
 
     _ITERATION1_PAIR_FREQUENCIES = """Byte pair    Frequency    Characters
         ------------------------------------
@@ -68,10 +63,40 @@ class ByteLevelBPE(Scene):
         2B 20        1            + [space]
         20 31        1            [space] 1"""
 
+    _ITERATION1_VOCABULARY = """{
+    ...
+    "FF": 255,
+    "E287": 256
+    }"""
+
+    _ITERATION2_PAIR_FREQUENCIES = """Token pair    Frequency
+    -----------------------
+    76 61         1
+    61 6C         1
+    6C 20         1
+    ...
+    29 20         1
+    20 E287       1  // New pair
+    E287 92       1  // New pair
+    92 20         1
+    20 78         1
+    ...
+    20 2B         1
+    2B 20         1
+    20 31         1"""
+
+    _ITERATION2_VOCABULARY = """{
+        ...
+        "FF": 255,
+        "E287": 256,
+        "E28792": 257
+    }"""
+
     def construct(self):
         self.scene_initialisation()
         self.play_iteration0()
         self.play_iteration1()
+        self.play_iteration2()
 
     def scene_initialisation(self):
         grid = TokenizationScene.create_grid()
@@ -242,6 +267,141 @@ class ByteLevelBPE(Scene):
         )
 
         self.wait(2)
+
+    def play_iteration2(self):
+        self.change_title("Iteration 2")
+
+        self.play_animation(
+            FadeOut(self.selected_pair),
+            duration=2.0
+        )
+
+        # Update the input sequence
+
+        new_byte_sequence = TokenizationScene.create_byte_sequence(
+            "76 61 6C 20 66 20 3D 20 28 78 3A 20 49\n"
+            "6E 74 29 20 E287 92 20 78 20 2B 20 31",
+            t2c={"E287": RED}
+        )
+
+        new_byte_sequence.scale(0.7)
+        new_byte_sequence.move_to(
+            self.byte_sequence,
+            aligned_edge=UL
+        )
+
+        self.play_animation(
+            Transform(self.byte_sequence, new_byte_sequence),
+            duration=2.0
+        )
+
+        self.wait(2)
+
+        # Update pair frequencies
+
+        new_pair_frequency_table = (
+            TokenizationScene.create_pair_frequency_table(
+                self._ITERATION2_PAIR_FREQUENCIES
+            )
+        )
+
+        new_pair_frequency_table.next_to(
+            self.byte_sequence,
+            DOWN,
+            buff=0.4,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            Transform(
+                self.pair_frequency_table,
+                new_pair_frequency_table
+            ),
+            duration=2.0
+        )
+
+        self.wait(2)
+
+        # Select the winning pair
+
+        self.selected_pair = TokenizationScene.create_selected_pair(
+            "All pairs still have the same frequency.\n"
+            "This time, we select the remaining part of the arrow.",
+            "E287 92",
+            1
+        )
+
+        self.selected_pair.next_to(
+            self.pair_frequency_table,
+            DOWN,
+            buff=0.3,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            FadeIn(self.selected_pair),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        # Update vocabulary
+
+        new_vocabulary = TokenizationScene.create_vocabulary(
+            self._ITERATION2_VOCABULARY
+        )
+
+        new_vocabulary.move_to(
+            self.vocabulary,
+            aligned_edge=UL
+        )
+
+        self.play_animation(
+            Transform(self.vocabulary, new_vocabulary),
+            duration=2.0
+        )
+
+        self.wait(2)
+
+        new_merge_rules = TokenizationScene.create_merge_rules(
+            "E2 87\n"
+            "E287 92"
+        )
+
+        new_merge_rules.next_to(
+            self.vocabulary,
+            DOWN,
+            buff=0.5,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            Transform(self.merge_rules, new_merge_rules),
+            duration=2.0
+        )
+
+        self.wait(2)
+
+        # Display the final merged sequence
+
+        final_byte_sequence = TokenizationScene.create_byte_sequence(
+            "76 61 6C 20 66 20 3D 20 28 78 3A 20 49\n"
+            "6E 74 29 20 E28792 20 78 20 2B 20 31",
+            t2c={"E28792": RED}
+        )
+
+        final_byte_sequence.scale(0.7)
+        final_byte_sequence.move_to(
+            self.byte_sequence,
+            aligned_edge=UL
+        )
+
+        self.play_animation(
+            Transform(self.byte_sequence, final_byte_sequence),
+            duration=2.0
+        )
+
+        self.wait(3)
 
     def play_animation(self, animation, duration=1.0):
         self.play(
@@ -429,7 +589,10 @@ class TokenizationScene:
         )
 
     @staticmethod
-    def create_byte_sequence(sequence: str) -> VGroup:
+    def create_byte_sequence(
+            sequence: str,
+            t2c: dict | None = None
+    ) -> VGroup:
         header = Text(
             "Input byte sequence",
             font_size=24,
@@ -440,7 +603,8 @@ class TokenizationScene:
             sequence,
             font="Monospace",
             font_size=24,
-            color=YELLOW
+            color=YELLOW,
+            t2c=t2c
         )
 
         byte_sequence = VGroup(
