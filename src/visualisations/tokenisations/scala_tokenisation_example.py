@@ -86,52 +86,27 @@ class ByteLevelBPE(Scene):
             self._FADE_IN_DURATION
         )
 
-        self.character_row = TokenizationScene.create_character_row(
-            "val f = "
-        )
-
-        self.character_row.next_to(
-            subtitle,
-            DOWN,
-            buff=0.5,
-            aligned_edge=LEFT
-        )
-
-        self.play_animation(
-            FadeIn(self.character_row),
-            self._FADE_IN_DURATION
-        )
-
-        self.wait(2)
-
-        expanded_row = TokenizationScene.create_character_row(
+        self.character_row, self.byte_row = self.play_utf8_row(
             "val f = ",
-            expanded=True
+            subtitle
         )
 
-        expanded_row.move_to(
-            self.character_row,
-            aligned_edge=LEFT
-        )
-
-        self.play_animation(
-            Transform(self.character_row, expanded_row),
-            duration=2.0
-        )
-
-        self.wait(2)
-
-        self.byte_row = TokenizationScene.create_byte_row(
-            "val f = ",
+        self.second_character_row, self.second_byte_row = self.play_utf8_row(
+            "(x: Int) ",
             self.character_row
         )
 
-        self.play_animation(
-            FadeIn(self.byte_row),
-            self._FADE_IN_DURATION
+        self.third_character_row, self.third_byte_row = self.play_utf8_row(
+            "⇒",
+            self.second_character_row.copy().shift(RIGHT * 0.7)
         )
 
-        self.wait(2)
+        self.fourth_character_row, self.fourth_byte_row = self.play_utf8_row(
+            " x + 1",
+            self.third_character_row.copy().align_to(
+                self.second_character_row, LEFT
+            )
+        )
 
     def play_animation(self, animation, duration=1.0):
         self.play(
@@ -145,6 +120,54 @@ class ByteLevelBPE(Scene):
             Transform(self.title, new_title),
             duration=1.0
         )
+
+    def play_utf8_row(self, text: str, anchor: Mobject) -> tuple[VGroup, VGroup]:
+        character_row = TokenizationScene.create_character_row(text)
+
+        character_row.next_to(
+            anchor,
+            DOWN,
+            buff=0.5,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            FadeIn(character_row),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        expanded_row = TokenizationScene.create_character_row(
+            text,
+            expanded=True
+        )
+
+        expanded_row.move_to(
+            character_row,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            Transform(character_row, expanded_row),
+            duration=2.0
+        )
+
+        self.wait(2)
+
+        byte_row = TokenizationScene.create_byte_row(
+            text,
+            character_row
+        )
+
+        self.play_animation(
+            FadeIn(byte_row),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        return character_row, byte_row
 
 
 class TokenizationScene:
