@@ -45,9 +45,33 @@ class ByteLevelBPE(Scene):
     "FF": 255
     }"""
 
+    _ITERATION1_VOCABULARY = """{
+    ...
+    "FF": 255,
+    "E287": 256
+    }"""
+
+    _ITERATION1_PAIR_FREQUENCIES = """Byte pair    Frequency    Characters
+        ------------------------------------
+        76 61        1            v a
+        61 6C        1            a l
+        6C 20        1            l [space]
+        ...
+        29 20        1            ) [space]
+        20 E2        1            [space] + arrow first byte
+        E2 87        1            Arrow bytes 1 and 2
+        87 92        1            Arrow bytes 2 and 3
+        92 20        1            Arrow third byte + [space]
+        20 78        1            [space] x
+        ...
+        20 2B        1            [space] +
+        2B 20        1            + [space]
+        20 31        1            [space] 1"""
+
     def construct(self):
         self.scene_initialisation()
         self.play_iteration0()
+        self.play_iteration1()
 
     def scene_initialisation(self):
         grid = TokenizationScene.create_grid()
@@ -72,9 +96,9 @@ class ByteLevelBPE(Scene):
             self._FADE_IN_DURATION
         )
 
-        subtitle = TokenizationScene.create_subtitle("UTF-8 Encoding")
+        self.subtitle = TokenizationScene.create_subtitle("UTF-8 Encoding")
 
-        subtitle.next_to(
+        self.subtitle.next_to(
             self.input_sample,
             DOWN,
             buff=0.5,
@@ -82,13 +106,13 @@ class ByteLevelBPE(Scene):
         )
 
         self.play_animation(
-            FadeIn(subtitle),
+            FadeIn(self.subtitle),
             self._FADE_IN_DURATION
         )
 
         self.character_row, self.byte_row = self.play_utf8_row(
             "val f = ",
-            subtitle
+            self.subtitle
         )
 
         self.second_character_row, self.second_byte_row = self.play_utf8_row(
@@ -108,11 +132,123 @@ class ByteLevelBPE(Scene):
             )
         )
 
+    def play_iteration1(self):
+        self.change_title("Iteration 1")
+
+        self.play(
+            FadeOut(self.input_sample),
+            FadeOut(self.subtitle),
+            FadeOut(self.character_row),
+            FadeOut(self.byte_row),
+            FadeOut(self.second_character_row),
+            FadeOut(self.second_byte_row),
+            FadeOut(self.third_character_row),
+            FadeOut(self.third_byte_row),
+            FadeOut(self.fourth_character_row),
+            FadeOut(self.fourth_byte_row),
+            run_time=self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        self.byte_sequence = TokenizationScene.create_byte_sequence(
+            "76 61 6C 20 66 20 3D 20 28 78 3A 20 49\n"
+            "6E 74 29 20 E2 87 92 20 78 20 2B 20 31"
+        )
+
+        self.play_animation(
+            FadeIn(self.byte_sequence),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        self.play_animation(
+            self.byte_sequence.animate
+            .scale(0.7)
+            .to_corner(UL, buff=0.4)
+            .shift(DOWN * 0.6),
+            duration=2.0
+        )
+
+        self.wait(1)
+
+        self.pair_frequency_table = TokenizationScene.create_pair_frequency_table(
+            self._ITERATION1_PAIR_FREQUENCIES
+        )
+
+        self.pair_frequency_table.next_to(
+            self.byte_sequence,
+            DOWN,
+            buff=0.4,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            FadeIn(self.pair_frequency_table),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        self.selected_pair = TokenizationScene.create_selected_pair(
+            "All pairs have the same frequency.\n"
+            "For this example, we select two bytes of the arrow.",
+            "E2 87",
+            1
+        )
+
+        self.selected_pair.next_to(
+            self.pair_frequency_table,
+            DOWN,
+            buff=0.3,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            FadeIn(self.selected_pair),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        new_vocabulary = TokenizationScene.create_vocabulary(
+            self._ITERATION1_VOCABULARY
+        )
+
+        new_vocabulary.align_to(self.vocabulary, LEFT)
+
+        self.play_animation(
+            Transform(self.vocabulary, new_vocabulary),
+            duration=2.0
+        )
+
+        self.wait(2)
+
+        self.merge_rules = TokenizationScene.create_merge_rules(
+            "E2 87"
+        )
+
+        self.merge_rules.next_to(
+            self.vocabulary,
+            DOWN,
+            buff=0.5,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            FadeIn(self.merge_rules),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
     def play_animation(self, animation, duration=1.0):
         self.play(
             animation,
             run_time=duration
         )
+
     def change_title(self, text: str):
         new_title = TokenizationScene.create_title(text)
 
@@ -291,6 +427,91 @@ class TokenizationScene:
             font_size=24,
             color=BLUE
         )
+
+    @staticmethod
+    def create_byte_sequence(sequence: str) -> VGroup:
+        header = Text(
+            "Input byte sequence",
+            font_size=24,
+            color=BLUE
+        )
+
+        content = Text(
+            sequence,
+            font="Monospace",
+            font_size=24,
+            color=YELLOW
+        )
+
+        byte_sequence = VGroup(
+            header,
+            content
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.25)
+
+        byte_sequence.to_corner(UL, buff=0.4)
+        byte_sequence.shift(DOWN * 0.8)
+
+        return byte_sequence
+
+    @staticmethod
+    def create_pair_frequency_table(content: str) -> VGroup:
+        header = TokenizationScene.create_subtitle(
+            "Byte Pair Frequencies"
+        )
+
+        table = Text(
+            content,
+            font="Monospace",
+            font_size=16
+        )
+
+        table_group = VGroup(
+            header,
+            table
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.2)
+
+        return table_group
+
+    @staticmethod
+    def create_selected_pair(description: str, pair: str, frequency: int) -> VGroup:
+        explanation = Text(
+            description,
+            font_size=16,
+            color=GRAY
+        )
+
+        selection = Text(
+            f"Selected pair: {pair}\n"
+            f"Frequency:     {frequency}",
+            font="Monospace",
+            font_size=20,
+            color=GREEN
+        )
+
+        return VGroup(
+            explanation,
+            selection
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.15)
+
+    @staticmethod
+    def create_merge_rules(rules: str) -> VGroup:
+        header = Text(
+            "Merge Rules",
+            font_size=24
+        )
+
+        content = Text(
+            rules,
+            font="Monospace",
+            font_size=20,
+            color=GREEN
+        )
+
+        return VGroup(
+            header,
+            content
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.2)
+
 
 class CharacterElements:
 
