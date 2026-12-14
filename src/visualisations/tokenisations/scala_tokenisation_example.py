@@ -154,6 +154,7 @@ class ByteLevelBPE(Scene):
         self.play_iteration0()
         self.play_iteration1()
         self.play_iteration2()
+        self.play_runtime_tokenization()
 
     def scene_initialisation(self):
         grid = TokenizationScene.create_grid()
@@ -510,6 +511,210 @@ class ByteLevelBPE(Scene):
 
         self.play_iteration(iteration)
 
+    def play_runtime_tokenization(self):
+        self.change_title("Runtime Tokenization")
+
+        self.play(
+            FadeOut(self.byte_sequence),
+            FadeOut(self.pair_frequency_table),
+            FadeOut(self.selected_pair),
+            run_time=self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        self.runtime_input_sample = TokenizationScene.create_code_sample(
+            "val a = (y: Float) ⇒ y-1"
+        )
+
+        self.play_animation(
+            FadeIn(self.runtime_input_sample),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        self.runtime_subtitle = TokenizationScene.create_subtitle(
+            "UTF-8 Encoding"
+        )
+
+        self.runtime_subtitle.next_to(
+            self.runtime_input_sample,
+            DOWN,
+            buff=0.5,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            FadeIn(self.runtime_subtitle),
+            self._FADE_IN_DURATION
+        )
+
+        self.runtime_character_row, self.runtime_byte_row = self.play_utf8_row(
+            "val a = ",
+            self.runtime_subtitle
+        )
+
+        self.runtime_second_character_row, self.runtime_second_byte_row = self.play_utf8_row(
+            "(y: Float) ",
+            self.runtime_character_row
+        )
+
+        self.runtime_third_character_row, self.runtime_third_byte_row = self.play_utf8_row(
+            "⇒",
+            self.runtime_second_character_row.copy().shift(RIGHT * 0.7)
+        )
+
+        self.runtime_fourth_character_row, self.runtime_fourth_byte_row = self.play_utf8_row(
+            " y-1",
+            self.runtime_third_character_row.copy().align_to(
+                self.runtime_second_character_row, LEFT
+            )
+        )
+
+        self.play(
+            FadeOut(self.runtime_input_sample),
+            FadeOut(self.runtime_subtitle),
+            FadeOut(self.runtime_character_row),
+            FadeOut(self.runtime_byte_row),
+            FadeOut(self.runtime_second_character_row),
+            FadeOut(self.runtime_second_byte_row),
+            FadeOut(self.runtime_third_character_row),
+            FadeOut(self.runtime_third_byte_row),
+            FadeOut(self.runtime_fourth_character_row),
+            FadeOut(self.runtime_fourth_byte_row),
+            run_time=self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        self.byte_sequence = TokenizationScene.create_byte_sequence(
+            "76 61 6C 20 61 20 3D 20 28 79 3A 20 46\n"
+            "6C 6F 61 74 29 20 E2 87 92 20 79 2D 31"
+        )
+
+        self.play_animation(
+            FadeIn(self.byte_sequence),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        self.runtime_merge_subtitle = TokenizationScene.create_subtitle(
+            "Applying merge rule 1: E2 87"
+        )
+
+        self.runtime_merge_subtitle.next_to(
+            self.byte_sequence,
+            DOWN,
+            buff=0.5,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            FadeIn(self.runtime_merge_subtitle),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(2)
+
+        self.update_byte_sequence(
+            "76 61 6C 20 61 20 3D 20 28 79 3A 20 46\n"
+            "6C 6F 61 74 29 20 E287 92 20 79 2D 31",
+            "E287"
+        )
+
+        new_merge_subtitle = TokenizationScene.create_subtitle(
+            "Applying merge rule 2: E287 92"
+        )
+
+        new_merge_subtitle.next_to(
+            self.byte_sequence,
+            DOWN,
+            buff=0.5,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            Transform(self.runtime_merge_subtitle, new_merge_subtitle),
+            duration=2.0
+        )
+
+        self.wait(2)
+
+        self.update_byte_sequence(
+            "76 61 6C 20 61 20 3D 20 28 79 3A 20 46\n"
+            "6C 6F 61 74 29 20 E28792 20 79 2D 31",
+            "E28792"
+        )
+
+        self.wait(2)
+
+        self.play_animation(
+            FadeOut(self.runtime_merge_subtitle),
+            duration=2.0
+        )
+
+        self.token_ids = TokenizationScene.create_token_ids(
+            "[118, 97, 108, 32, 97, 32, 61, 32,\n"
+            " 40, 121, 58, 32, 70, 108, 111, 97, 116, 41,\n"
+            " 32, 257, 32, 121, 45, 49]",
+            t2c={"257": RED}
+        )
+
+        self.token_ids.next_to(
+            self.byte_sequence,
+            DOWN,
+            buff=0.5,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            FadeIn(self.token_ids),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(3)
+
+        self.change_title("Tokenization Complete")
+
+        summary = Text(
+            "26 UTF-8 bytes → 24 tokens\n"
+            "E28792 → Token ID 257",
+            font="Monospace",
+            font_size=24,
+            t2c={"E28792": RED, "257": RED}
+        )
+
+        summary.next_to(
+            self.token_ids,
+            DOWN,
+            buff=0.6,
+            aligned_edge=LEFT
+        )
+
+        self.play_animation(
+            FadeIn(summary),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(3)
+
+        next_step = Text(
+            "Next step: Token Embeddings",
+            font_size=28,
+            color=BLUE
+        )
+
+        next_step.to_edge(DOWN, buff=0.4)
+
+        self.play_animation(
+            FadeIn(next_step),
+            self._FADE_IN_DURATION
+        )
+
+        self.wait(8)
+
 
 
 class TokenizationScene:
@@ -721,6 +926,41 @@ class TokenizationScene:
             header,
             content
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.2)
+
+    @staticmethod
+    def create_code_sample(code: str) -> Text:
+        sample = Text(
+            code,
+            font="Monospace",
+            font_size=24
+        )
+
+        sample.to_corner(UL, buff=0.4)
+        sample.shift(DOWN * 0.8)
+
+        return sample
+
+    @staticmethod
+    def create_token_ids(
+            token_ids: str,
+            t2c: dict | None = None
+    ) -> VGroup:
+        header = TokenizationScene.create_subtitle(
+            "Token IDs"
+        )
+
+        content = Text(
+            token_ids,
+            font="Monospace",
+            font_size=24,
+            color=GREEN,
+            t2c=t2c
+        )
+
+        return VGroup(
+            header,
+            content
+        ).arrange(DOWN, aligned_edge=LEFT, buff=0.25)
 
 
 class CharacterElements:
