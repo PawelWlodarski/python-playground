@@ -2,6 +2,9 @@ from manim import *
 from dataclasses import dataclass
 from collections.abc import Callable
 
+from src.visualisations.scene.elements import SceneElements
+from src.visualisations.scene.text import CharacterElements
+
 
 @dataclass(frozen=True)
 class IterationData:
@@ -157,9 +160,9 @@ class ByteLevelBPE(Scene):
         self.play_runtime_tokenization()
 
     def scene_initialisation(self):
-        grid = TokenizationScene.create_grid()
+        grid = SceneElements.create_grid()
         self.add(grid)
-        self.title = TokenizationScene.create_title("Byte-level BPE")
+        self.title = SceneElements.create_title("Byte-level BPE")
         self.add(self.title)
 
     def display_initial_pair_frequency_table(self, content: str):
@@ -270,7 +273,7 @@ class ByteLevelBPE(Scene):
             self._FADE_IN_DURATION
         )
 
-        self.subtitle = TokenizationScene.create_subtitle("UTF-8 Encoding")
+        self.subtitle = SceneElements.create_subtitle("UTF-8 Encoding")
 
         self.subtitle.next_to(
             self.input_sample,
@@ -435,7 +438,7 @@ class ByteLevelBPE(Scene):
         )
 
     def change_title(self, text: str):
-        new_title = TokenizationScene.create_title(text)
+        new_title = SceneElements.create_title(text)
 
         self.play_animation(
             Transform(self.title, new_title),
@@ -443,7 +446,7 @@ class ByteLevelBPE(Scene):
         )
 
     def play_utf8_row(self, text: str, anchor: Mobject) -> tuple[VGroup, VGroup]:
-        character_row = TokenizationScene.create_character_row(text)
+        character_row = SceneElements.create_character_row(text)
 
         character_row.next_to(
             anchor,
@@ -459,7 +462,7 @@ class ByteLevelBPE(Scene):
 
         self.wait(2)
 
-        expanded_row = TokenizationScene.create_character_row(
+        expanded_row = SceneElements.create_character_row(
             text,
             expanded=True
         )
@@ -534,7 +537,7 @@ class ByteLevelBPE(Scene):
 
         self.wait(2)
 
-        self.runtime_subtitle = TokenizationScene.create_subtitle(
+        self.runtime_subtitle = SceneElements.create_subtitle(
             "UTF-8 Encoding"
         )
 
@@ -600,7 +603,7 @@ class ByteLevelBPE(Scene):
 
         self.wait(2)
 
-        self.runtime_merge_subtitle = TokenizationScene.create_subtitle(
+        self.runtime_merge_subtitle = SceneElements.create_subtitle(
             "Applying merge rule 1: E2 87"
         )
 
@@ -624,7 +627,7 @@ class ByteLevelBPE(Scene):
             "E287"
         )
 
-        new_merge_subtitle = TokenizationScene.create_subtitle(
+        new_merge_subtitle = SceneElements.create_subtitle(
             "Applying merge rule 2: E287 92"
         )
 
@@ -720,21 +723,6 @@ class ByteLevelBPE(Scene):
 class TokenizationScene:
 
     @staticmethod
-    def create_grid():
-        grid = NumberPlane(
-            background_line_style={"stroke_opacity": 0.2},
-            axis_config={"stroke_opacity": 0.0},
-        )
-
-        return grid
-
-    @staticmethod
-    def create_title(text: str) -> Text:
-        title = Text(text, font_size=36)
-        title.to_edge(UP, buff=0.3)
-        return title
-
-    @staticmethod
     def create_input_sample() -> VGroup:
         code = Text(
             "val f = (x: Int) ⇒ x + 1",
@@ -795,26 +783,6 @@ class TokenizationScene:
         return vocabulary_group
 
     @staticmethod
-    def create_character_row(text: str, expanded: bool = False) -> VGroup:
-        characters = VGroup()
-
-        for character in text:
-            character_to_display = (
-                CharacterElements.space_character(hidden=not expanded)
-                if character == " "
-                else CharacterElements.character(character)
-            )
-
-            characters.add(character_to_display)
-
-        characters.arrange(
-            RIGHT,
-            buff=0.35 if expanded else 0.02
-        )
-
-        return characters
-
-    @staticmethod
     def create_byte_row(text: str, character_row: VGroup) -> VGroup:
         byte_values = VGroup()
 
@@ -830,14 +798,6 @@ class TokenizationScene:
             byte_values.add(byte_value)
 
         return byte_values
-
-    @staticmethod
-    def create_subtitle(text: str) -> Text:
-        return Text(
-            text,
-            font_size=24,
-            color=BLUE
-        )
 
     @staticmethod
     def create_byte_sequence(
@@ -870,7 +830,7 @@ class TokenizationScene:
 
     @staticmethod
     def create_pair_frequency_table(content: str) -> VGroup:
-        header = TokenizationScene.create_subtitle(
+        header = SceneElements.create_subtitle(
             "Byte Pair Frequencies"
         )
 
@@ -945,7 +905,7 @@ class TokenizationScene:
             token_ids: str,
             t2c: dict | None = None
     ) -> VGroup:
-        header = TokenizationScene.create_subtitle(
+        header = SceneElements.create_subtitle(
             "Token IDs"
         )
 
@@ -963,33 +923,3 @@ class TokenizationScene:
         ).arrange(DOWN, aligned_edge=LEFT, buff=0.25)
 
 
-class CharacterElements:
-
-    @staticmethod
-    def space_character(hidden: bool) -> Text:
-        return CharacterElements.hidden_space() if hidden else CharacterElements.character("[ ]")
-
-    @staticmethod
-    def character(character: str) -> Text:
-        return Text(
-            character,
-            font="Monospace",
-            font_size=24
-        )
-
-    @staticmethod
-    def hidden_space() -> Text:
-        return Text(
-            "M",
-            font="Monospace",
-            font_size=24
-        ).set_opacity(0)
-
-    @staticmethod
-    def byte_value(character: str) -> Text:
-        return Text(
-            character.encode("utf-8").hex(" ").upper(),
-            font="Monospace",
-            font_size=20,
-            color=YELLOW
-        )
